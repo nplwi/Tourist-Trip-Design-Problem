@@ -222,3 +222,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local presentation, report, and web demo assets (kept local, excluded from git)
+Presentasi_Proyek_GA.pptx
+generate_ppt.py
+NASKAH_PRESENTASI_UAS.md
+web/
+assets_presentasi/
+Laporan_Penelitian_TTDP_GA.docx
+*.docx
+*.pdf
+slides_render/
