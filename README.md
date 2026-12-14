@@ -79,3 +79,19 @@ Hasil eksekusi aktual `main.py` pada dataset `data/poi_semarang.csv` (18 POI, 2 
   `Hotel` → `Pura Agung Giri Natha` → `Pagoda Avalokitesvara` → `Brown Canyon Semarang` → `Masjid Agung Jawa Tengah` → `Semarang Contemporary Art Gallery` → `Gereja Blenduk` → `Kota Lama Semarang` → `Tugu Muda Semarang` → `Hotel`
 - **Hari 2** (`08:00` – `17:46`, 7 POI, Rating `31.1`, Jarak `15.30 km`, Biaya `Rp 130,906`):
   `Hotel` → `Kampung Pelangi` → `Klenteng Sam Poo Kong` → `Museum Ronggowarsito` → `Grand Maerakaca` → `Pantai Marina` → `Lawang Sewu` → `Simpang Lima Park` → `Hotel`
+
+## Demo Web Interaktif (`web/`)
+
+Proyek ini juga dilengkapi versi aplikasi web statis interaktif berbasis **HTML/CSS/JS + Leaflet.js + Chart.js** di folder `web/` tanpa mengubah kode Python inti.
+
+### Fitur Utama
+- **Panel Kontrol Parameter**: Atur `Population Size`, `Generations`, `Crossover Rate`, `Mutation Rate`, `Jumlah Hari`, dan `Anggaran Maksimal` secara interaktif.
+- **Animasi Evolusi Live & Mode Instan**: Amati pergerakan kurva konvergensi dan pembaruan rute terbaik di peta Semarang secara *real-time* per generasi.
+- **Peta & Perbandingan Baseline**: Peta interaktif Leaflet dengan marker Depot + 18 POI, *toggle* rute pembanding *Greedy Baseline*, kartu perbandingan metrik, serta jadwal *itinerary* rinci per hari.
+
+### Cara Menjalankan Demo Web
+Buka langsung `web/index.html` di browser, atau jalankan server lokal dari direktori proyek:
+```bash
+python -m http.server 8000 --directory web
+```
+Lalu buka `http://localhost:8000` di browser.

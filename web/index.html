@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTDP Semarang — Genetic Algorithm Optimizer</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">GA</div>
+      <div>
+        <h1>Tourist Trip Design Problem (TTDP) — Semarang</h1>
+        <p>Visualisasi Interaktif Optimasi Rute Wisata Multi-Hari dengan Genetic Algorithm</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="genBadge" class="badge badge-neutral">Generasi: 0 / 150</span>
+      <span id="constraintBadge" class="badge badge-success">Constraints: Siap</span>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- Panel Kontrol Kiri -->
+    <aside class="control-panel card">
+      <h2>Panel Kontrol Parameter</h2>
+
+      <div class="control-group">
+        <label for="popSize">
+          <span>Population Size</span>
+          <strong id="popSizeVal">80</strong>
+        </label>
+        <input type="range" id="popSize" min="20" max="200" step="10" value="80" />
+      </div>
+
+      <div class="control-group">
+        <label for="generations">
+          <span>Generations</span>
+          <strong id="generationsVal">150</strong>
+        </label>
+        <input type="range" id="generations" min="20" max="300" step="10" value="150" />
+      </div>
+
+      <div class="control-group">
+        <label for="cxRate">
+          <span>Crossover Rate (OX)</span>
+          <strong id="cxRateVal">0.85</strong>
+        </label>
+        <input type="range" id="cxRate" min="0.10" max="1.00" step="0.05" value="0.85" />
+      </div>
+
+      <div class="control-group">
+        <label for="mutRate">
+          <span>Mutation Rate (Swap/Inv)</span>
+          <strong id="mutRateVal">0.25</strong>
+        </label>
+        <input type="range" id="mutRate" min="0.00" max="0.80" step="0.05" value="0.25" />
+      </div>
+
+      <hr class="divider" />
+
+      <div class="control-group">
+        <label for="numDays">
+          <span>Jumlah Hari (D)</span>
+          <strong id="numDaysVal">2 Hari</strong>
+        </label>
+        <input type="range" id="numDays" min="1" max="4" step="1" value="2" />
+      </div>
+
+      <div class="control-group">
+        <label for="budgetMax">
+          <span>Anggaran Maksimal (B_max)</span>
+          <strong id="budgetMaxVal">Rp 350.000</strong>
+        </label>
+        <input type="range" id="budgetMax" min="100000" max="700000" step="25000" value="350000" />
+      </div>
+
+      <div class="control-group row-inline">
+        <label for="seedInput" class="inline-label">Random Seed</label>
+        <input type="number" id="seedInput" value="48" min="1" max="99999" class="seed-input" />
+      </div>
+
+      <div class="control-group toggle-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="toggleGreedy" />
+          <span>Tampilkan Rute Greedy Baseline di Peta</span>
+        </label>
+      </div>
+
+      <div class="button-stack">
+        <button id="btnLive" class="btn btn-primary">Jalankan Optimasi (Live Animasi)</button>
+        <button id="btnInstant" class="btn btn-secondary">Jalankan Cepat (Instan)</button>
+        <button id="btnReset" class="btn btn-outline">Reset</button>
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-title">Formulasi Fitness &amp; Aturan</div>
+        <code>Fitness = Σ rating − 0.001 × travel_min</code>
+        <p>Jam harian: 08:00–18:00 · Kecepatan: 30 km/jam · Transport: Rp 3.000/km · Elitism: 2 · Tournament: k=3</p>
+      </div>
+    </aside>
+
+    <!-- Area Konten Kanan -->
+    <section class="workspace">
+      <!-- Peta & Grafik -->
+      <div class="viz-grid">
+        <div class="card viz-card">
+          <div class="card-header">
+            <h3>Peta Rute Wisata Semarang (Leaflet)</h3>
+            <div class="map-legend">
+              <span class="legend-item"><i class="dot dot-hotel"></i>Hotel</span>
+              <span class="legend-item"><i class="dot dot-d1"></i>Hari 1</span>
+              <span class="legend-item"><i class="dot dot-d2"></i>Hari 2</span>
+              <span class="legend-item"><i class="dot dot-greedy"></i>Greedy</span>
+            </div>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <h3>Grafik Konvergensi Live (Chart.js)</h3>
+            <span id="runtimeInfo" class="muted-text">Runtime: -</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="convergenceChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kartu Perbandingan GA vs Greedy -->
+      <div class="comparison-grid">
+        <div class="card metric-card metric-ga">
+          <div class="metric-header">
+            <h3>GA Terbaik (Solusi Evolusioner)</h3>
+            <span id="gaValidTag" class="badge badge-success">Valid: -</span>
+          </div>
+          <div class="metric-values">
+            <div><span>Fitness</span><strong id="gaFitness">-</strong></div>
+            <div><span>Total Rating</span><strong id="gaRating">-</strong></div>
+            <div><span>POI Dikunjungi</span><strong id="gaPois">-</strong></div>
+            <div><span>Waktu &amp; Jarak</span><strong id="gaTravel">-</strong></div>
+            <div><span>Total Biaya</span><strong id="gaCost">-</strong></div>
+          </div>
+        </div>
+
+        <div class="card metric-card metric-greedy">
+          <div class="metric-header">
+            <h3>Greedy Baseline (rating / jarak)</h3>
+            <span id="greedyValidTag" class="badge badge-info">Pembanding</span>
+          </div>
+          <div class="metric-values">
+            <div><span>Fitness</span><strong id="greedyFitness">-</strong></div>
+            <div><span>Total Rating</span><strong id="greedyRating">-</strong></div>
+            <div><span>POI Dikunjungi</span><strong id="greedyPois">-</strong></div>
+            <div><span>Waktu &amp; Jarak</span><strong id="greedyTravel">-</strong></div>
+            <div><span>Total Biaya</span><strong id="greedyCost">-</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jadwal Itinerary Rinci -->
+      <div class="card itinerary-card">
+        <div class="card-header">
+          <h3>Jadwal Itinerary Rinci Per Hari (GA Terbaik)</h3>
+          <span id="itinerarySummary" class="muted-text">Klik Jalankan Optimasi untuk melihat rute</span>
+        </div>
+        <div id="itineraryContainer" class="itinerary-days"></div>
+      </div>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="data.js"></script>
+  <script src="ga_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
